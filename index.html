@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Mus">
+<style>body{margin:0}main{padding-top:max(8px,env(safe-area-inset-top))!important;padding-bottom:max(8px,env(safe-area-inset-bottom))!important}</style>
+<title>Marcador de mus</title>
+<meta name="claude:search" content="Marcador para jugar al mus con amarracos y piedras, juegos, vacas, órdago y envites por lance. Tapete verde, pensado para el móvil en la mesa.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alfa+Slab+One&family=Inter:wght@500;700&display=swap">
+<style>
+/* Dos campos enfrentados sobre tapete, barra central */
+:root{color-scheme:dark;--tapete:#0a4b33;--hondo:#04241a;--texto:#f6f1e3;--tenue:#a9c4b6;--oro:#f4c242;--coral:#f0705e;--caja:rgba(0,0,0,.28);--boton:rgba(255,255,255,.13)}
+html,body{height:100%}
+body{background:radial-gradient(circle,var(--tapete),var(--hondo));color:var(--texto);font:500 14px Inter,system-ui,sans-serif;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+*{box-sizing:border-box}
+main{height:100%;display:flex;flex-direction:column;gap:8px;padding-block:8px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));max-width:520px;margin:auto}
+.eq{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:space-between;gap:6px;background:var(--caja);border:2px solid var(--c);border-radius:22px;padding:10px}
+.eq0{--c:var(--oro)}.eq1{--c:var(--coral)}
+.mesa .eq1{transform:rotate(180deg)}
+.cab{display:flex;justify-content:space-between;gap:8px;color:var(--tenue)}
+.cab b{color:var(--texto);text-transform:uppercase;letter-spacing:.06em;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.cab span{white-space:nowrap;align-self:center}
+.cab .nom{display:flex;gap:6px;align-items:center;min-width:0;min-height:34px;background:none;padding:0;color:var(--tenue)}
+.num{font:400 clamp(48px,11vh,96px)/1 'Alfa Slab One',Georgia,serif;text-align:center;color:var(--c)}
+.fila{display:flex;justify-content:center;gap:5px}
+.am{width:30px;max-width:11%;aspect-ratio:1;border-radius:50%;background:var(--boton);display:grid;place-items:center;font-weight:700;color:var(--hondo)}
+.am.on{background:var(--c);box-shadow:inset 0 0 0 3px rgba(0,0,0,.25),0 2px 4px rgba(0,0,0,.4)}
+.pi{width:22px;height:15px;border-radius:50%;background:var(--boton)}
+.pi.on{background:radial-gradient(circle at 35% 30%,#fff,#aab0b3);box-shadow:0 2px 3px rgba(0,0,0,.4)}
+button{font:700 16px Inter,system-ui,sans-serif;color:var(--texto);background:var(--boton);border:0;border-radius:12px;min-height:42px;padding:0 10px;cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--oro)}
+button:active{transform:scale(.95)}
+button:disabled{opacity:.35}
+.pts{display:grid;grid-template-columns:repeat(5,1fr) 1.5fr;gap:5px}
+.pts button{padding:0}
+.ord{background:#a8322a;font-size:13px}
+nav{display:grid;grid-template-columns:1fr 1.6fr 1fr;gap:8px}
+dialog{width:min(92vw,420px);max-height:88vh;overflow:auto;background:var(--hondo);color:var(--texto);border:2px solid var(--oro);border-radius:20px;padding:16px}
+dialog::backdrop{background:rgba(0,0,0,.65)}
+h2{font:400 22px 'Alfa Slab One',Georgia,serif;margin:0 0 12px}
+.lance{display:grid;grid-template-columns:1fr auto;gap:6px;align-items:center;padding:8px 0;border-top:1px solid var(--boton)}
+.paso{display:flex;align-items:center;gap:8px}.paso b{min-width:24px;text-align:center}
+.gana{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.sel{background:var(--oro);color:var(--hondo)}
+label{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:10px 0}
+input[type=text],select{font:500 16px Inter,sans-serif;background:var(--boton);color:var(--texto);border:0;border-radius:8px;padding:8px;min-width:0;width:55%}
+option{color:#000}
+.pie{display:flex;gap:8px;justify-content:flex-end;margin-top:14px;flex-wrap:wrap}
+</style>
+</head>
+<body>
+<main id="app">
+  <section class="eq eq1" id="e1"></section>
+  <nav>
+    <button id="undo">↩ Deshacer</button>
+    <button id="mano">♠ Envites</button>
+    <button id="conf">⚙ Ajustes</button>
+  </nav>
+  <section class="eq eq0" id="e0"></section>
+</main>
+<dialog id="dlg"></dialog>
+<script>
+const CLAVE='mus.v1', LANCES=['Grande','Chica','Pares','Juego / Punto'];
+const limpio=()=>LANCES.map(()=>({n:0,g:null}));
+const nuevo=()=>({eq:[0,1].map(i=>({nombre:i?'Ellos':'Nosotros',t:0,j:0,v:0})),obj:40,porVaca:3,mesa:true,lances:limpio()});
+let s=nuevo(), hist=[];
+try{const g=JSON.parse(localStorage.getItem(CLAVE));if(g&&g.eq)s=g}catch(e){}
+const guardar=()=>{try{localStorage.setItem(CLAVE,JSON.stringify(s))}catch(e){}};
+
+/* reglas */
+function ganarJuego(st,i){
+  const e=st.eq[i];e.j++;st.eq.forEach(x=>x.t=0);st.lances=limpio();
+  if(e.j>=st.porVaca){e.v++;st.eq.forEach(x=>x.j=0);return 'Vaca para '+e.nombre}
+  return 'Juego para '+e.nombre;
+}
+function sumar(st,i,n){const e=st.eq[i];e.t=Math.max(0,e.t+n);return e.t>=st.obj?ganarJuego(st,i):null}
+function cobrar(st){
+  for(const l of st.lances){if(l.g===null||!l.n)continue;const r=sumar(st,l.g,l.n);if(r)return r}
+  st.lances=limpio();return null;
+}
+
+/* interfaz */
+const $=id=>document.getElementById(id), dlg=$('dlg');
+const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function jugar(f){
+  hist.push(JSON.stringify(s));if(hist.length>100)hist.shift();
+  const r=f(s);guardar();pintar();
+  if(navigator.vibrate)navigator.vibrate(20);
+  if(r)modal(`<h2>${esc(r)}</h2><div class="pie"><button data-a="deshacer">Deshacer</button><button class="sel" data-a="cerrar">Seguir</button></div>`);
+}
+function deshacer(){
+  if(!hist.length)return;const a=JSON.parse(hist.pop());
+  a.obj=s.obj;a.porVaca=s.porVaca;a.mesa=s.mesa;a.eq.forEach((e,i)=>e.nombre=s.eq[i].nombre);
+  s=a;guardar();pintar();
+}
+function pintar(){
+  $('app').classList.toggle('mesa',s.mesa);
+  s.eq.forEach((e,i)=>{
+    const am=Array.from({length:s.obj/5},(_,k)=>`<i class="am ${k<Math.floor(e.t/5)?'on':''}">${k<Math.floor(e.t/5)?5:''}</i>`).join('');
+    const pi=[0,1,2,3].map(k=>`<i class="pi ${k<e.t%5?'on':''}"></i>`).join('');
+    $('e'+i).innerHTML=`<div class="cab"><button class="nom" data-a="nombre" data-i="${i}" aria-label="Cambiar nombre"><b>${esc(e.nombre)||'Sin nombre'}</b> ✎</button><span>Juegos ${e.j} · Vacas ${e.v}</span></div>
+      <div class="num">${e.t}</div>
+      <div><div class="fila">${am}</div><div class="fila" style="margin-top:5px">${pi}</div></div>
+      <div class="pts">${[-1,1,2,3,5].map(n=>`<button data-a="pts" data-i="${i}" data-n="${n}">${n>0?'+':'−'}${Math.abs(n)}</button>`).join('')}
+      <button class="ord" data-a="ordago" data-i="${i}">Órdago</button></div>`;
+  });
+  $('undo').disabled=!hist.length;
+}
+function modal(h){dlg.innerHTML=h;if(!dlg.open)dlg.showModal()}
+function verMano(){
+  const listo=s.lances.some(l=>l.n)&&s.lances.every(l=>!l.n||l.g!==null);
+  modal('<h2>Envites de la mano</h2>'+s.lances.map((l,k)=>`<div class="lance"><span>${LANCES[k]}</span>
+    <span class="paso"><button data-a="env" data-k="${k}" data-n="-1" aria-label="Quitar">−</button><b>${l.n}</b><button data-a="env" data-k="${k}" data-n="1" aria-label="Añadir">+</button><button data-a="env" data-k="${k}" data-n="5">+5</button></span>
+    <span class="gana">${[0,1].map(i=>`<button class="${l.g===i?'sel':''}" data-a="gana" data-k="${k}" data-i="${i}">${esc(s.eq[i].nombre)}</button>`).join('')}</span></div>`).join('')+
+    `<div class="pie"><button data-a="cerrar">Cerrar</button><button class="sel" data-a="cobrar" ${listo?'':'disabled'}>Cobrar en orden</button></div>`);
+}
+function verAjustes(){
+  const op=(v,a,t)=>`<option value="${v}" ${v===a?'selected':''}>${t}</option>`;
+  modal(`<h2>Ajustes</h2>${[0,1].map(i=>`<label>Pareja ${i+1}<input type="text" id="n${i}" maxlength="18" value="${esc(s.eq[i].nombre)}"></label>`).join('')}
+  <label>Juego a<select id="obj">${op(30,s.obj,'30 piedras')}${op(40,s.obj,'40 piedras')}</select></label>
+  <label>Juegos por vaca<select id="porVaca">${[1,2,3,4,5].map(n=>op(n,s.porVaca,n)).join('')}</select></label>
+  <label>Girar marcador rival<input type="checkbox" id="mesa" ${s.mesa?'checked':''}></label>
+  <div class="pie"><button data-a="borrar">Nueva partida</button><button class="sel" data-a="cerrar">Hecho</button></div>`);
+}
+dlg.addEventListener('input',ev=>{
+  const t=ev.target;
+  if(t.id==='n0'||t.id==='n1')s.eq[+t.id[1]].nombre=t.value;
+  if(t.id==='obj'||t.id==='porVaca')s[t.id]=+t.value;
+  if(t.id==='mesa')s.mesa=t.checked;
+  guardar();pintar();
+});
+document.addEventListener('click',ev=>{
+  const b=ev.target.closest('button');if(!b)return;
+  const {a,i,n,k}=b.dataset;
+  if(b.id==='undo')deshacer();
+  else if(b.id==='mano')verMano();
+  else if(b.id==='conf')verAjustes();
+  else if(a==='nombre'){modal(`<h2>Nombre del equipo</h2><label><input type="text" id="n${i}" maxlength="18" style="width:100%" aria-label="Nombre del equipo" value="${esc(s.eq[i].nombre)}"></label><div class="pie"><button class="sel" data-a="cerrar">Hecho</button></div>`);$('n'+i).select()}
+  else if(a==='pts')jugar(st=>sumar(st,+i,+n));
+  else if(a==='ordago')modal(`<h2>¡Órdago! ¿Quién gana?</h2><div class="gana">${[0,1].map(j=>`<button class="sel" style="min-height:56px;background:var(--${j?'coral':'oro'})" data-a="ordagoOk" data-i="${j}">${esc(s.eq[j].nombre)||'Pareja '+(j+1)}</button>`).join('')}</div><div class="pie"><button data-a="cerrar">Cancelar</button></div>`);
+  else if(a==='ordagoOk'){dlg.close();jugar(st=>ganarJuego(st,+i))}
+  else if(a==='env'){const l=s.lances[k];l.n=Math.max(0,Math.min(40,l.n+ +n));guardar();verMano()}
+  else if(a==='gana'){const l=s.lances[k];l.g=l.g===+i?null:+i;guardar();verMano()}
+  else if(a==='cobrar'){dlg.close();jugar(cobrar)}
+  else if(a==='borrar')modal('<h2>¿Borrar el marcador?</h2><div class="pie"><button data-a="cerrar">Cancelar</button><button class="sel" data-a="borrarOk">Borrar</button></div>');
+  else if(a==='borrarOk'){dlg.close();jugar(st=>{const f=nuevo();st.eq.forEach((e,j)=>f.eq[j].nombre=e.nombre);Object.assign(st,{eq:f.eq,lances:f.lances})})}
+  else if(a==='deshacer'){dlg.close();deshacer()}
+  else if(a==='cerrar')dlg.close();
+});
+async function despierta(){try{await navigator.wakeLock.request('screen')}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)despierta()});
+document.addEventListener('click',despierta,{once:true});
+pintar();
+</script>
+</body>
+</html>
