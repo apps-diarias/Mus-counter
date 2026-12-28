@@ -33,7 +33,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .centro{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;position:relative}
 .num{font-size:clamp(52px,12vh,104px);line-height:1;color:var(--c);text-shadow:0 4px 0 rgba(0,0,0,.35)}
 .num.bote{animation:bote .45s}@keyframes bote{40%{transform:scale(1.28)}}
-.mano{position:absolute;left:0;bottom:0;min-height:30px;font-size:12px;padding:0 9px;background:#fff;color:#14120d;border-radius:20px;max-width:38%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.mano{position:absolute;left:0;top:0;min-height:30px;font-size:12px;padding:0 9px;background:#fff;color:#14120d;border-radius:20px;max-width:40%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .faltan{position:absolute;right:0;bottom:4px;font-size:12px;color:var(--tenue)}
 .fila{display:flex;justify-content:center;gap:4px}
 .am{width:30px;max-width:11%;aspect-ratio:1;border-radius:50%;background:rgba(255,255,255,.1);display:grid;place-items:center;font:400 14px Slab,serif;color:#14120d;font-style:normal}
@@ -59,6 +59,18 @@ input[type=color]{width:56px;height:36px}option{color:#000}
 .dos{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:6px}
 table{width:100%;border-collapse:collapse}td,th{text-align:left;padding:6px 4px;border-bottom:1px solid rgba(255,255,255,.15)}
 li{margin:6px 0}p{margin:8px 0;line-height:1.4}
+.cero{position:absolute;right:0;top:0;min-height:30px;font-size:12px;padding:0 10px;border-radius:20px}
+.turno{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+.turno button{min-height:46px;padding:2px 4px;border:2px solid var(--c);background:rgba(0,0,0,.3);font-size:12px;line-height:1.2}
+.turno small,.turno span{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.turno small{font-size:10px;color:var(--tenue);font-weight:700;text-transform:uppercase}
+.turno .es{background:var(--c);color:#14120d;box-shadow:0 0 0 3px #fff,0 0 16px 4px var(--c)}.turno .es small{color:#14120d}
+.sillas{display:grid;grid-template-columns:1fr 1fr;grid-template-areas:'c c' 'd b' 'a a';gap:8px}
+.silla{border:2px solid var(--c);border-radius:14px;padding:7px;display:grid;gap:5px;min-width:0;text-align:center}
+.silla0{grid-area:a}.silla1{grid-area:b}.silla2{grid-area:c}.silla3{grid-area:d}.silla0,.silla2{width:64%;justify-self:center}
+.silla small{font-weight:700;color:var(--c);overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.silla input[type=text]{width:100%;text-align:center}.silla button{min-height:36px;font-size:13px}
+.silla .es{background:#fff;color:#14120d}
 #fx{position:fixed;inset:0;pointer-events:none;overflow:hidden}
 #fx i{position:absolute;font-style:normal;will-change:transform}
 .cartel{position:absolute;left:4%;right:4%;text-align:center;font:400 clamp(30px,9vw,48px)/1.15 Slab,serif;color:var(--k);-webkit-text-stroke:8px #24130a;paint-order:stroke fill;filter:drop-shadow(0 6px 8px rgba(0,0,0,.5))}
@@ -70,10 +82,11 @@ li{margin:6px 0}p{margin:8px 0;line-height:1.4}
 <body>
 <main id="app">
   <section class="eq eq1" id="e1"></section>
+  <div class="turno" id="turno" aria-label="Orden en la mesa y quién es mano"></div>
   <nav>
     <button id="undo" aria-label="Deshacer">↩</button>
     <button data-a="envites">♠ Envites</button>
-    <button data-a="pasa">✋ Mano</button>
+    <button data-a="pasa">✋ Pasar mano</button>
     <button data-a="menu" aria-label="Menú">☰</button>
   </nav>
   <section class="eq eq0" id="e0"></section>
@@ -200,11 +213,14 @@ function pintar(){
     const am=Array.from({length:s.obj/5},(_,k)=>`<i class="am ${k<Math.floor(e.t/5)?'on':''}">${k<Math.floor(e.t/5)?5:''}</i>`).join('');
     const pi=[0,1,2,3].map(k=>`<i class="pi ${k<e.t%5?'on':''}"></i>`).join('');
     const mano=equipoMano(s)===i?`<button class="mano" data-a="pasa">✋ Mano${s.jug[s.mano]?': '+esc(s.jug[s.mano]):''}</button>`:'';
+    const cero=`<button class="cero" data-a="cero" data-i="${i}" ${e.t?'':'disabled'} aria-label="Poner a cero las piedras de ${esc(nom(i))}">⟲ A 0</button>`;
     $('e'+i).innerHTML=`<div class="cab"><button class="nom" data-a="nombre" data-i="${i}"><b>${esc(nom(i))}</b> ✎</button><span class="marcas"><span>Juegos ${e.j}/${s.porVaca}</span><span>🐄 ${e.v}${s.meta?'/'+s.meta:''}</span></span></div>
-    <div class="centro">${mano}<div class="num">${e.t}</div><span class="faltan">faltan ${Math.max(0,s.obj-e.t)}</span></div>
+    <div class="centro">${mano}${cero}<div class="num">${e.t}</div><span class="faltan">faltan ${Math.max(0,s.obj-e.t)}</span></div>
     <div><div class="fila">${am}</div><div class="fila" style="margin-top:4px">${pi}</div></div>
     <div class="pts">${[-1,1,2,3,5].map(n=>`<button data-a="pts" data-i="${i}" data-n="${n}">${n>0?'+':'−'}${Math.abs(n)}</button>`).join('')}<button class="ord" data-a="ordago">ÓRDAGO</button></div>`;
   });
+  $('turno').innerHTML=[0,1,2,3].map(k=>{const es=k===s.mano, rol=es?'✋ Mano':k===(s.mano+3)%4?'Postre':(k-s.mano+4)%4+1+'.º';
+    return `<button data-a="mesaver" class="${es?'es':''}" style="--c:var(--c${k%2})"><small>${rol}</small><span>${esc(jugador(k))}</span></button>`}).join('');
   $('undo').disabled=!hist.length;
 }
 function modal(h){dlg.innerHTML=h;if(!dlg.open)dlg.showModal();dlg.scrollTop=0}
@@ -234,22 +250,32 @@ function final(){
   modal(`<h2>🏆 ${p.g===null?'Empate':'¡Gana '+esc(p.n[p.g])+'!'}</h2><table><tr><th></th><th>${esc(p.n[0])}</th><th>${esc(p.n[1])}</th></tr><tr><td>Vacas</td><td>${p.v[0]}</td><td>${p.v[1]}</td></tr><tr><td>Órdagos ganados</td><td>${p.ord[0]}</td><td>${p.ord[1]}</td></tr></table><p>Duración: ${p.min} min</p><p id="msg"></p>
   <div class="pie">${boton('deshacer','Deshacer')}${boton('compartir','Compartir')}${boton('config','Nueva partida')}${boton('revancha','Revancha','sel')}</div>`);
 }
+const jugador=k=>s.jug[k]||'Jugador '+(k+1);
+let manoSel=0;
+/* sillas en sentido antihorario: 0 abajo, 1 derecha, 2 enfrente, 3 izquierda */
+function sillas(nombres){
+  const donde=['1.º · empieza aquí','2.º · derecha del 1.º','3.º · frente al 1.º','4.º · izquierda del 1.º'];
+  return `<p>Apuntaos <b>según estáis sentados</b>, girando hacia la derecha. Los de enfrente son pareja. Marcad con ✋ quién es mano.</p><div class="sillas">${[0,1,2,3].map(k=>`<div class="silla silla${k}" style="--c:var(--c${k%2})"><small>${donde[k]}</small><small>${esc(nombres[k%2]||'Pareja '+(k%2+1))}</small><input type="text" id="j${k}" maxlength="16" placeholder="Jugador ${k+1}" aria-label="Jugador ${k+1}" enterkeyhint="${k<3?'next':'done'}" value="${esc(s.jug[k])}">${boton('silla',k===manoSel?'✋ Es mano':'Hacer mano',k===manoSel?'es':'',`data-k="${k}"`)}</div>`).join('')}</div>`;
+}
+const leerSillas=()=>[0,1,2,3].map(k=>$('j'+k).value.trim());
+function mesaver(){manoSel=s.mano;modal(`<h2>La mesa</h2>${sillas([nom(0),nom(1)])}<div class="pie">${boton('cerrar','Cancelar')}${boton('mesaok','Guardar','sel')}</div>`)}
 function empezar(base){
   const n=nueva();['obj','porVaca','meta','mesa','jug'].forEach(k=>n[k]=base[k]);n.eq.forEach((e,i)=>e.nombre=base.eq[i].nombre);
-  n.mano=(base.mano+1)%4;s=n;hist=[];guardar();pintar();cerrar();cartel('¡Mus!',0,1200,44);sonar('golpe');
+  n.mano=base.mano;s=n;hist=[];guardar();pintar();cerrar();cartel('¡Mus!',0,1200,44);sonar('golpe');
 }
 function config(){
   const op=(v,a,t)=>`<option value="${v}" ${v===a?'selected':''}>${t}</option>`;
   const inp=(id,t,v)=>`<label>${t}<input type="text" id="${id}" maxlength="16" value="${esc(v)}"></label>`;
+  manoSel=s.gana===null?s.mano:(s.mano+1)%4;
   modal(`<h2>Nueva partida</h2>${inp('n0','Pareja 1',s.eq[0].nombre)}${inp('n1','Pareja 2',s.eq[1].nombre)}
   <label>Juego a<select id="obj">${op(30,s.obj,'30 piedras')}${op(40,s.obj,'40 piedras')}</select></label>
   <label>Juegos por vaca<select id="porVaca">${[1,2,3,4,5].map(n=>op(n,s.porVaca,n)).join('')}</select></label>
   <label>Partida<select id="meta">${[[0,'Libre'],[1,'A 1 vaca'],[2,'Mejor de 3 vacas'],[3,'Mejor de 5 vacas']].map(([v,t])=>op(v,s.meta,t)).join('')}</select></label>
-  <h3>Jugadores (opcional, para «la mano»)</h3>${[0,2,1,3].map(k=>inp('j'+k,'Pareja '+(k%2+1),s.jug[k])).join('')}
+  <h3>Los sitios en la mesa (nombres opcionales)</h3>${sillas(s.eq.map(e=>e.nombre))}
   <div class="pie">${boton('cerrar','Cancelar')}${boton('empezar','Empezar','sel')}</div>`);
 }
 function menu(){
-  modal(`<h2>Menú</h2><div class="lista">${boton('config','🃏 Nueva partida')}${s.gana===null?boton('terminar','🏁 Terminar y guardar partida'):boton('final','🏆 Ver resultado')}${boton('colores','🎨 Colores y temas')}${boton('historial','📊 Historial y estadísticas')}${boton('senas','😉 Señas y reglas')}${boton('instalar','📲 Crear acceso directo')}${boton('sonido',cfg.son?'🔊 Sonido: activado':'🔇 Sonido: apagado')}${boton('mesa',s.mesa?'🔄 Marcador rival girado: sí':'🔄 Marcador rival girado: no')}</div><div class="pie">${boton('cerrar','Volver','sel')}</div>`);
+  modal(`<h2>Menú</h2><div class="lista">${boton('config','🃏 Nueva partida')}${s.gana===null?boton('terminar','🏁 Terminar y guardar partida'):boton('final','🏆 Ver resultado')}${boton('mesaver','🪑 Sitios y mano')}${boton('colores','🎨 Colores y temas')}${boton('historial','📊 Historial y estadísticas')}${boton('senas','😉 Señas y reglas')}${boton('instalar','📲 Crear acceso directo')}${boton('sonido',cfg.son?'🔊 Sonido: activado':'🔇 Sonido: apagado')}${boton('mesa',s.mesa?'🔄 Marcador rival girado: sí':'🔄 Marcador rival girado: no')}</div><div class="pie">${boton('cerrar','Volver','sel')}</div>`);
 }
 function colores(){
   modal(`<h2>Colores</h2><div class="temas">${Object.entries(TEMAS).map(([k,t])=>boton('tema',`<i style="background:linear-gradient(90deg,${t[1]} 0 50%,${t[3]} 50% 75%,${t[4]} 75%)"></i>${t[0]}`,cfg.tema===k?'sel':'',`data-k="${k}"`)).join('')}</div>
@@ -292,7 +318,11 @@ document.addEventListener('click',ev=>{
   const seguroDe=t=>{if(armado===a){armado='';return true}armado=a;b.textContent=t;return false};
   if(b.id==='undo')return deshacer();
   if(a==='pts')jugar(st=>sumar(st,i,n));
-  else if(a==='pasa'){if(s.gana!==null)return;hist.push(JSON.stringify(s));s.mano=(s.mano+1)%4;guardar();pintar();sonar('suma')}
+  else if(a==='pasa'){if(s.gana!==null)return;hist.push(JSON.stringify(s));s.mano=(s.mano+1)%4;guardar();pintar();sonar('suma');fx.textContent='';cartel('✋ '+jugador(s.mano),s.mano%2,1300,44)}
+  else if(a==='cero')jugar(st=>{st.eq[i].t=0;sonar('deshacer');return null})
+  else if(a==='mesaver')mesaver();
+  else if(a==='silla'){manoSel=+k;dlg.querySelectorAll('[data-a=silla]').forEach(x=>{const es=+x.dataset.k===manoSel;x.classList.toggle('es',es);x.textContent=es?'✋ Es mano':'Hacer mano'})}
+  else if(a==='mesaok'){hist.push(JSON.stringify(s));s.jug=leerSillas();s.mano=manoSel;guardar();pintar();cerrar()}
   else if(a==='nombre')modal(`<h2>Nombre de la pareja</h2><input type="text" id="n${i}" maxlength="16" style="width:100%" aria-label="Nombre" value="${esc(s.eq[i].nombre)}"><div class="pie">${boton('cerrar','Hecho','sel')}</div>`);
   else if(a==='ordago'){if(s.gana!==null)return final();modal(`<h2>¡Órdago! ¿Quién gana?</h2><div class="dos">${[0,1].map(j=>boton('ordagoOk',esc(nom(j)),'sel',`data-i="${j}" style="min-height:64px;background:var(--c${j})"`)).join('')}</div><div class="pie">${boton('cerrar','Cancelar')}</div>`)}
   else if(a==='ordagoOk'){cerrar();jugar(st=>ordago(st,i))}
@@ -302,9 +332,9 @@ document.addEventListener('click',ev=>{
   else if(a==='cobrar'){cerrar();jugar(cobrar)}
   else if(a==='menu')menu();
   else if(a==='config')config();
-  else if(a==='empezar'){const base={...s,eq:[0,1].map(j=>({nombre:$('n'+j).value.trim()})),obj:+$('obj').value,porVaca:+$('porVaca').value,meta:+$('meta').value,jug:[0,1,2,3].map(j=>$('j'+j).value.trim())};
+  else if(a==='empezar'){const base={...s,eq:[0,1].map(j=>({nombre:$('n'+j).value.trim()})),obj:+$('obj').value,porVaca:+$('porVaca').value,meta:+$('meta').value,mano:manoSel,jug:leerSillas()};
     if((s.gana===null&&s.eq.some(e=>e.t||e.j||e.v))&&!seguroDe('¿Borrar la actual?'))return;empezar(base)}
-  else if(a==='revancha')empezar(s);
+  else if(a==='revancha')empezar({...s,mano:(s.mano+1)%4});
   else if(a==='terminar'){if(!seguroDe('¿Seguro? Pulsa otra vez'))return;hist.push(JSON.stringify(s));const l=lider(s);registrar(s,l);guardar();pintar();final();if(l!==null)celebrar({tipo:'partida',i:l})}
   else if(a==='final')final();
   else if(a==='compartir'){const t=resumen(partidas.find(x=>x.id===s.fin));
@@ -321,6 +351,10 @@ document.addEventListener('click',ev=>{
   else if(a==='sonido'){cfg.son=!cfg.son;escribir('mus.cfg',cfg);menu();sonar('golpe')}
   else if(a==='mesa'){s.mesa=!s.mesa;guardar();pintar();menu()}
   else if(a==='cerrar')cerrar();
+});
+dlg.addEventListener('keydown',ev=>{
+  const m=/^j([0-3])$/.exec(ev.target.id);
+  if(ev.key==='Enter'&&m){ev.preventDefault();+m[1]<3?$('j'+(+m[1]+1)).focus():ev.target.blur()}
 });
 dlg.addEventListener('input',ev=>{
   const t=ev.target;
